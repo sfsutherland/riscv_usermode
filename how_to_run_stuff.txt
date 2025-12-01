@@ -1,0 +1,58 @@
+learning risc-v:
+running usermode risc-v programs on x86-64
+
+download cross-compilation tools 
+sudo apt install binutils-riscv64-linux-gnu
+
+download qemu-user emulation package
+sudo apt install qemu-user
+[this will update your system to handle non-native binaries automatically, so we should be able to run our risc-v programs without any further steps]
+[my understanding from the docs on this package is it emulates a RISC-V userspace on the host I'm currently running via syscalls]
+
+compile your code
+
+run the code
+
+how to use gdb? Either:
+	1. user qemu-system-riscv64 with -S and -s options, then connect via gdb
+	2. pass the -g option to qemu-user specifying a port. Must download a compatible gdb
+		sudo apt install gdb-multiarch
+		gdb-multiarch ./a.out
+
+How can I call libc functions from assembly?
+	use gcc on the main.s file to dynamically link with the libc. Just need to use the appropriate calling convention, which appears to be the standard riscv calling convention
+
+How can I write assembly in c program?
+
+How can I call an assembly function from a c program?
+
+How can I use musl instead of glibc, an statically link it for smaller executables?
+
+
+useful tricks:
+searching for packages that provide a file:
+	apt-file search <search_string>
+	
+
+vim main.c
+riscv64-unknown-elf-gcc main.c 
+	resulted in stdio not being found
+sudo apt install gcc-riscv64-linux-gnu
+riscv64-linux-gnu-gcc main.c 
+./a.out 
+	resulted in libc not being found: "riscv64-binfmt-P: Could not open '/lib/ld-linux-riscv64-lp64d.so.1': No such file or directory"
+apt-file search ld-linux-riscv64-lp64d.so.1 // the missing file
+sudo apt install libc6-riscv64-cross // installs to /usr/riscv64-linux-gnu/lib
+
+riscv64-linux-gnu-gcc main.c 
+./a.out
+	same issue
+man qemu-riscv64 
+qemu-riscv64 -L /usr/riscv64-linux-gnu/ a.out // success!
+
+
+Assembly
+--------
+riscv64-linux-gnu-as -march=rv64i -mabi=lp64 main.s -o main.o
+riscv64-linux-gnu-ld main.o 
+./a.out // this works, since we don't need a dynamic library call
